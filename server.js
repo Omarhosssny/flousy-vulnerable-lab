@@ -18,6 +18,10 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const app = express();
 app.use(express.urlencoded({ extended: false }));
+// Strip invisible bidi / zero-width characters that ride along with a paste on
+// an RTL page; they are never part of a real address or password.
+const cleanInput = (s) => String(s == null ? '' : s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Never indexed, never archived.
@@ -81,8 +85,8 @@ app.get('/', (req, res) => {
 app.get('/login', (req, res) => res.send(views.loginPage({ user: currentUser(req), build: MODE })));
 
 app.post('/login', (req, res) => {
-  const email = String(req.body.email || '').trim();
-  const password = String(req.body.password || '');
+  const email = cleanInput(req.body.email).trim();
+  const password = cleanInput(req.body.password);
   const hash = hashPassword(password);
   let user = null;
 
@@ -107,8 +111,8 @@ app.get('/signup', (req, res) => res.send(views.signupPage({ user: currentUser(r
 
 app.post('/signup', (req, res) => {
   const name = String(req.body.name || '').trim();
-  const email = String(req.body.email || '').trim().toLowerCase();
-  const password = String(req.body.password || '');
+  const email = cleanInput(req.body.email).trim().toLowerCase();
+  const password = cleanInput(req.body.password);
   const values = { name, email };
   if (!name || !email || password.length < 6) {
     return res.status(400).send(views.signupPage({ user: null, build: MODE, values, error: 'كمّل كل الخانات. كلمة السر 6 حروف على الأقل.' }));
