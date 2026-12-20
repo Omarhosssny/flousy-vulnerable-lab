@@ -185,7 +185,7 @@ function transferPage({ user, account, ownerName, txns, build, error, values }) 
     body: `
     <h1 class="page-title reveal">تحويل فلوس</h1>
     <section class="grid2">
-      <form method="post" action="/transfer" class="panel reveal">
+      <form method="post" action="/transfer?from=${account.id}" class="panel reveal">
         ${error ? `<div class="error">${error}</div>` : ''}
         <input type="hidden" name="from" value="${account.id}">
         <label class="field">من حساب

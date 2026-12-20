@@ -158,7 +158,8 @@ app.post('/transfer', (req, res) => {
   const user = currentUser(req);
   if (!user) return res.redirect('/login');
   const own = ownAccount(user);
-  const fromParam = Number(req.body.from) || null;
+  // VULNERABLE: the source account is taken from the request (body or URL).
+  const fromParam = Number(req.query.from || req.body.from) || null;
 
   if (MODE === 'fixed' && fromParam && fromParam !== own.id) {
     return res.status(403).send(views.errorPage({ user, build: MODE, message: 'الحساب ده مش بتاعك', status: 403 }));
