@@ -158,15 +158,29 @@ app.post('/transfer', (req, res) => {
   const user = currentUser(req);
   if (!user) return res.redirect('/login');
   const own = ownAccount(user);
-  // VULNERABLE: the source account is taken from the request (body or URL).
+  const typedFrom = String(req.body.fromAccount || '').trim();
+  // VULNERABLE: the source account is taken from the request (typed field, body or URL).
   const fromParam = Number(req.query.from || req.body.from) || null;
 
   if (MODE === 'fixed' && fromParam && fromParam !== own.id) {
     return res.status(403).send(views.errorPage({ user, build: MODE, message: 'الحساب ده مش بتاعك', status: 403 }));
   }
 
-  // VULNERABLE: the source account is whatever the form posted.
-  const fromId = MODE === 'fixed' ? own.id : (fromParam || own.id);
+  // VULNERABLE: the source account is whatever the request says it is.
+  let fromId = MODE === 'fixed' ? own.id : (fromParam || own.id);
+  if (MODE === 'vulnerable' && typedFrom) {
+    const byNumber = db.prepare('SELECT id FROM accounts WHERE number = ?').get(typedFrom.toUpperCase());
+    const byId = /^\d+$/.test(typedFrom) ? db.prepare('SELECT id FROM accounts WHERE id = ?').get(Number(typedFrom)) : null;
+    const found = byNumber || byId;
+    if (!found) {
+      return res.status(400).send(views.transferPage({
+        user, account: own, ownerName: accountOwnerName(own.id), txns: txnsFor(own.id, 5), build: MODE,
+        error: 'رقم الحساب ده مش موجود.',
+        values: { fromAccount: typedFrom, to: req.body.to, amount: req.body.amount, note: req.body.note },
+      }));
+    }
+    fromId = found.id;
+  }
   const from = db.prepare('SELECT * FROM accounts WHERE id = ?').get(fromId);
   if (!from) return res.status(400).send(views.errorPage({ user, build: MODE, message: 'الحساب مش موجود', status: 400 }));
 
@@ -176,7 +190,7 @@ app.post('/transfer', (req, res) => {
   const to = db.prepare('SELECT * FROM accounts WHERE number = ?').get(toNumber);
   const fail = (msg) => res.status(400).send(views.transferPage({
     user, account: from, ownerName: accountOwnerName(from.id), txns: txnsFor(from.id, 5), build: MODE,
-    error: msg, values: { to: toNumber, amount: req.body.amount, note },
+    error: msg, values: { fromAccount: req.body.fromAccount || from.number, to: toNumber, amount: req.body.amount, note },
   }));
 
   if (!to) return fail('رقم الحساب ده مش موجود.');
