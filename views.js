@@ -36,13 +36,9 @@ function layout({ title, user, build, body, active }) {
   </nav>` : ''}
   ${navUser}
 </header>
-<div class="labwarn" role="alert">
-  ⚠️ نسخة تجريبية للعرض — كل البيانات والأرصدة والحسابات وهمية. <b>متسجّلش دخول ببيانات حقيقية.</b>
-</div>
 <main>${body}</main>
 <footer class="foot">
   <span>فلوسي · محفظة إلكترونية · مشروع مادة الأمن السيبراني</span>
-  <span>نسخة تجريبية للعرض · بيانات وهمية</span>
   <span class="build ${build}">build: ${build}</span>
 </footer>
 <script src="/vendor/gsap.min.js"></script>
@@ -99,14 +95,12 @@ function loginPage({ error, email, user, build }) {
       <div class="auth-card reveal">
         <h1>تسجيل الدخول</h1>
         <p class="muted">أهلاً بيك تاني في فلوسي.</p>
-        <div class="labwarn" role="alert">⚠️ نسخة تجريبية — البيانات وهمية، <b>متسجّلش دخول ببيانات حقيقية</b>.</div>
         ${error ? `<div class="error">${error}</div>` : ''}
         <form method="post" action="/login" class="form">
           <label>البريد الإلكتروني<input type="text" name="email" value="${email || ''}" autocomplete="off" autofocus dir="ltr"></label>
           <label>كلمة السر<input type="password" name="password" autocomplete="off" dir="ltr"></label>
           <button class="btn full" type="submit">دخول</button>
         </form>
-        <p class="hint">حساب تجريبي: ${ltr('omar@payslip.test / Omar@2026')}</p>
         <p class="hint">معندكش حساب؟ <a href="/signup">افتح واحد</a>.</p>
       </div>
     </section>`,
