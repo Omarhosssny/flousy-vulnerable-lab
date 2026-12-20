@@ -189,7 +189,7 @@ function transferPage({ user, account, ownerName, txns, build, error, values }) 
         ${error ? `<div class="error">${error}</div>` : ''}
         <input type="hidden" name="from" value="${account.id}">
         <label class="field">من حساب
-          <input type="text" value="${account.number} · ${ownerName}" disabled dir="ltr">
+          <input type="text" value="${account.number} · ${ownerName}" readonly dir="ltr">
         </label>
         <label class="field">رقم الحساب المستلم
           <input type="text" name="to" placeholder="EG-1003" value="${values.to || ''}" dir="ltr">
