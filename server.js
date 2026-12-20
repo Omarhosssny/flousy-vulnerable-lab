@@ -48,6 +48,14 @@ function ownAccount(user) {
   return db.prepare('SELECT * FROM accounts WHERE user_id = ?').get(user.id);
 }
 
+// Accepts an account id ("3") or an account number ("EG-1003").
+function accountByRef(ref) {
+  const raw = String(ref == null ? '' : ref).trim();
+  if (!raw) return null;
+  if (/^\d+$/.test(raw)) return db.prepare('SELECT * FROM accounts WHERE id = ?').get(Number(raw)) || null;
+  return db.prepare('SELECT * FROM accounts WHERE number = ?').get(raw.toUpperCase()) || null;
+}
+
 function accountOwnerName(accountId) {
   return db.prepare('SELECT u.name FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.id = ?').get(accountId).name;
 }
@@ -136,17 +144,16 @@ app.get('/transfer', (req, res) => {
   const user = currentUser(req);
   if (!user) return res.redirect('/login');
   const own = ownAccount(user);
-  const fromParam = req.query.from ? Number(req.query.from) : null;
+  const other = accountByRef(req.query.from);
   let account = own;
 
-  if (fromParam && fromParam !== own.id) {
+  if (other && other.id !== own.id) {
     if (MODE === 'fixed') {
       // FIXED: the account must belong to the signed-in user.
       return res.status(403).send(views.errorPage({ user, build: MODE, message: 'الحساب ده مش بتاعك', status: 403 }));
     }
-    // VULNERABLE (planted flaw 2): the account comes from the URL. Any id works.
-    const other = db.prepare('SELECT * FROM accounts WHERE id = ?').get(fromParam);
-    if (other) account = other;
+    // VULNERABLE (planted flaw 2): the account comes from the URL - id or number.
+    account = other;
   }
 
   res.send(views.transferPage({
@@ -160,14 +167,15 @@ app.post('/transfer', (req, res) => {
   const own = ownAccount(user);
   const typedFrom = String(req.body.fromAccount || '').trim();
   // VULNERABLE: the source account is taken from the request (typed field, body or URL).
-  const fromParam = Number(req.query.from || req.body.from) || null;
+  const urlFrom = accountByRef(req.query.from);
+  const bodyFrom = Number(req.body.from) || null;
 
-  if (MODE === 'fixed' && fromParam && fromParam !== own.id) {
+  if (MODE === 'fixed' && urlFrom && urlFrom.id !== own.id) {
     return res.status(403).send(views.errorPage({ user, build: MODE, message: 'الحساب ده مش بتاعك', status: 403 }));
   }
 
   // VULNERABLE: the source account is whatever the request says it is.
-  let fromId = MODE === 'fixed' ? own.id : (fromParam || own.id);
+  let fromId = MODE === 'fixed' ? own.id : ((urlFrom && urlFrom.id) || bodyFrom || own.id);
   if (MODE === 'vulnerable' && typedFrom) {
     const byNumber = db.prepare('SELECT id FROM accounts WHERE number = ?').get(typedFrom.toUpperCase());
     const byId = /^\d+$/.test(typedFrom) ? db.prepare('SELECT id FROM accounts WHERE id = ?').get(Number(typedFrom)) : null;
