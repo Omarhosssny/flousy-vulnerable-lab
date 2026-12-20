@@ -50,10 +50,14 @@ function ownAccount(user) {
 
 // Accepts an account id ("3") or an account number ("EG-1003").
 function accountByRef(ref) {
-  const raw = String(ref == null ? '' : ref).trim();
+  const raw = String(ref == null ? '' : ref).trim().toUpperCase();
   if (!raw) return null;
-  if (/^\d+$/.test(raw)) return db.prepare('SELECT * FROM accounts WHERE id = ?').get(Number(raw)) || null;
-  return db.prepare('SELECT * FROM accounts WHERE number = ?').get(raw.toUpperCase()) || null;
+  if (/^\d+$/.test(raw)) {
+    const byId = db.prepare('SELECT * FROM accounts WHERE id = ?').get(Number(raw));
+    if (byId) return byId;
+    return db.prepare('SELECT * FROM accounts WHERE number = ?').get('EG-' + raw) || null;
+  }
+  return db.prepare('SELECT * FROM accounts WHERE number = ?').get(raw) || null;
 }
 
 function accountOwnerName(accountId) {
@@ -177,9 +181,7 @@ app.post('/transfer', (req, res) => {
   // VULNERABLE: the source account is whatever the request says it is.
   let fromId = MODE === 'fixed' ? own.id : ((urlFrom && urlFrom.id) || bodyFrom || own.id);
   if (MODE === 'vulnerable' && typedFrom) {
-    const byNumber = db.prepare('SELECT id FROM accounts WHERE number = ?').get(typedFrom.toUpperCase());
-    const byId = /^\d+$/.test(typedFrom) ? db.prepare('SELECT id FROM accounts WHERE id = ?').get(Number(typedFrom)) : null;
-    const found = byNumber || byId;
+    const found = accountByRef(typedFrom);
     if (!found) {
       return res.status(400).send(views.transferPage({
         user, account: own, ownerName: accountOwnerName(own.id), txns: txnsFor(own.id, 5), build: MODE,
@@ -195,7 +197,7 @@ app.post('/transfer', (req, res) => {
   const toNumber = String(req.body.to || '').trim().toUpperCase();
   const amount = Math.round(Number(String(req.body.amount || '').replace(/,/g, '')) * 100);
   const note = String(req.body.note || '').slice(0, 80);
-  const to = db.prepare('SELECT * FROM accounts WHERE number = ?').get(toNumber);
+  const to = accountByRef(toNumber);   // accepts EG-1002 or 1002
   const fail = (msg) => res.status(400).send(views.transferPage({
     user, account: from, ownerName: accountOwnerName(from.id), txns: txnsFor(from.id, 5), build: MODE,
     error: msg, values: { fromAccount: req.body.fromAccount || from.number, to: toNumber, amount: req.body.amount, note },

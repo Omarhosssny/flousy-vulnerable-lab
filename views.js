@@ -183,10 +183,10 @@ function transferPage({ user, account, ownerName, txns, build, error, values }) 
         ${error ? `<div class="error">${error}</div>` : ''}
         <input type="hidden" name="from" value="${account.id}">
         <label class="field">من حساب
-          <input type="text" name="fromAccount" value="${values.fromAccount || account.number}" placeholder="EG-1003" dir="ltr">
+          <input type="text" name="fromAccount" value="${values.fromAccount || account.number}" dir="ltr">
         </label>
         <label class="field">رقم الحساب المستلم
-          <input type="text" name="to" placeholder="EG-1003" value="${values.to || ''}" dir="ltr">
+          <input type="text" name="to" value="${values.to || ''}" dir="ltr">
         </label>
         <label class="field">المبلغ (جنيه)
           <input type="text" name="amount" placeholder="0.00" value="${values.amount || ''}" dir="ltr">
